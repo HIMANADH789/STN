@@ -1,0 +1,15 @@
+experiment_name: "B_convergence"
+description: "Brenier Inner Loop convergence geometric scaling."
+training:
+  alpha_star_init: 0.1
+  max_iterations: 50
+  tolerance: 1e-4
+geometry:
+  window_size: 256
+  stride: 128
+  n_fft: 256
+  fs: 1.0
+wasserstein:
+  backend: "exact"
+  M: 1000.0
+dataset: "synthetic_class_mixture"

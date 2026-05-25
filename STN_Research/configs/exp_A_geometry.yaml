@@ -1,0 +1,13 @@
+experiment_name: "A_geometry_proofs"
+description: "Constructive proofs for Theorems 1, 2, and 3 (Phase, Geodesic vs Finite Diff, Sub-Riemannian constraints)."
+geometry:
+  window_size: 256
+  stride: 128
+  n_fft: 256
+  fs: 1.0
+  delta: 1e-6
+wasserstein:
+  backend: "exact"
+  M: 1000.0
+  epsilon_init: 3.14159
+dataset: "synthetic_chirp_tone"

@@ -1,0 +1,20 @@
+# Environments
+venv/
+.venv/
+env/
+.env/
+
+# Datasets
+datasets/
+
+# Outputs and caches
+cache/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+checkpoints/
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp

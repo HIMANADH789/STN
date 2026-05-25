@@ -1,0 +1,16 @@
+experiment_name: "E_full_model"
+description: "End-to-End benchmarking on MIT-BIH using the two-loop learning dynamics."
+training:
+  epochs: 10
+  alpha_R: 0.3
+  alpha_eps: 0.05
+  classifier: "svm"
+geometry:
+  window_size: 256
+  stride: 128
+  n_fft: 256
+  fs: 1.0
+  d: 16
+wasserstein:
+  backend: "exact"
+dataset: "mitbih"

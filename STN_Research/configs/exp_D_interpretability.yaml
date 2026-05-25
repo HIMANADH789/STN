@@ -1,0 +1,10 @@
+experiment_name: "D_interpretability"
+description: "Extracting geometric quantities (kappa, signatures, barcodes)."
+geometry:
+  window_size: 256
+  stride: 128
+  n_fft: 256
+  fs: 1.0
+wasserstein:
+  backend: "exact"
+dataset: "ucr_subset"

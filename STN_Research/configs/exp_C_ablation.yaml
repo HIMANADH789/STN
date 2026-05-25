@@ -1,0 +1,17 @@
+experiment_name: "C_ablation"
+description: "Ablation testing on Topological Layer and Adaptive Depth."
+ablations:
+  - use_topology: true
+    adaptive_depth: true
+  - use_topology: false
+    adaptive_depth: true
+  - use_topology: true
+    adaptive_depth: false
+geometry:
+  window_size: 256
+  stride: 128
+  n_fft: 256
+  fs: 1.0
+wasserstein:
+  backend: "exact"
+dataset: "mitbih_subset"
