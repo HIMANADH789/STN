@@ -34,6 +34,22 @@ class UCRDatasetLoader:
         
         if len(X.shape) == 3 and X.shape[1] == 1:
             X = X.squeeze(1) # Make it (n_cases, n_timepoints)
+        elif len(X.shape) == 3 and X.shape[1] > 1:
+            # Multivariate: e.g. FaceDetection (144 channels)
+            # Select top-k channels by variance across the dataset as specified in Phase 1
+            k = 5
+            variances = np.var(X, axis=(0, 2))
+            top_k_idx = np.argsort(variances)[-k:]
+            print(f"Dataset is multivariate ({X.shape[1]} channels). Selecting top {k} channels by variance: {top_k_idx}")
+            X = X[:, top_k_idx, :]
+            # We will flatten (n_cases, k, n_timepoints) -> (n_cases * k, n_timepoints) 
+            # OR we can just average the channels. 
+            # The spec says: "For each selected channel: construct trajectories... Aggregate geometric statistics afterward."
+            # To fit our pipeline, we can process each channel independently for the same case.
+            # For simplicity in this base loader, we'll return the 3D tensor and let the experiment script handle it, 
+            # OR we can just return the first top channel to avoid reshaping issues globally for now,
+            # but the spec says "Default k=5. For each selected channel...". 
+            # Let's return the 3D array (n_cases, k, n_timepoints) and experiments will handle it.
             
         # Convert labels to integers
         unique_labels = np.unique(y)
@@ -54,10 +70,26 @@ class UCRDatasetLoader:
         # Z-normalization (fit on train, apply to all)
         # StandardScaler expects 2D data (n_samples, n_features)
         scaler = StandardScaler()
-        X_train_scaled = scaler.fit_transform(X_train)
-        X_val_scaled = scaler.transform(X_val)
-        X_test_scaled = scaler.transform(X_test)
         
+        if len(X_train.shape) == 3:
+            # Scale each channel independently
+            N_tr, C, T = X_train.shape
+            N_v = X_val.shape[0]
+            N_te = X_test.shape[0]
+            
+            X_train_scaled = np.zeros_like(X_train)
+            X_val_scaled = np.zeros_like(X_val)
+            X_test_scaled = np.zeros_like(X_test)
+            
+            for c in range(C):
+                X_train_scaled[:, c, :] = scaler.fit_transform(X_train[:, c, :])
+                X_val_scaled[:, c, :] = scaler.transform(X_val[:, c, :])
+                X_test_scaled[:, c, :] = scaler.transform(X_test[:, c, :])
+        else:
+            X_train_scaled = scaler.fit_transform(X_train)
+            X_val_scaled = scaler.transform(X_val)
+            X_test_scaled = scaler.transform(X_test)
+            
         print(f"Loaded {dataset_name}:")
         print(f"  Train: {X_train_scaled.shape}, Classes: {len(unique_labels)}")
         print(f"  Val:   {X_val_scaled.shape}")

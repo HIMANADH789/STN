@@ -45,6 +45,57 @@ class PathSignature:
             signatures.append(s)
         return torch.tensor(np.array(signatures), dtype=torch.float32)
 
+    def _compute_chen_fallback(self, path):
+        """
+        Pure Python fallback using Chen's iterated integrals for depth 1, 2, 3.
+        path: np.ndarray of shape (batch, length, channels)
+        Extremely slow, but mathematically correct.
+        """
+        B, L, C = path.shape
+        signatures = []
+        
+        for b in range(B):
+            p = path[b]
+            # Compute increments
+            dp = p[1:] - p[:-1]
+            
+            sig_b = []
+            
+            # Depth 1: sum of increments
+            if self.depth >= 1:
+                sig_1 = np.sum(dp, axis=0)
+                sig_b.extend(sig_1)
+                
+            # Depth 2: double integrals
+            if self.depth >= 2:
+                sig_2 = np.zeros((C, C))
+                # S = sum_i ( sum_{j<i} dp_j ) \otimes dp_i
+                path_integral = np.zeros(C)
+                for i in range(len(dp)):
+                    sig_2 += np.outer(path_integral, dp[i])
+                    path_integral += dp[i]
+                sig_b.extend(sig_2.flatten())
+                
+            # Depth 3: triple integrals
+            if self.depth >= 3:
+                sig_3 = np.zeros((C, C, C))
+                path_integral_1 = np.zeros(C)
+                path_integral_2 = np.zeros((C, C))
+                for i in range(len(dp)):
+                    # sig_3 += path_integral_2 \otimes dp[i]
+                    for d1 in range(C):
+                        for d2 in range(C):
+                            sig_3[d1, d2, :] += path_integral_2[d1, d2] * dp[i]
+                    
+                    # update integrals
+                    path_integral_2 += np.outer(path_integral_1, dp[i])
+                    path_integral_1 += dp[i]
+                sig_b.extend(sig_3.flatten())
+                
+            signatures.append(sig_b)
+            
+        return torch.tensor(np.array(signatures), dtype=torch.float32)
+
     def compute_signature(self, velocities):
         """
         Computes the truncated path signature of the trajectory log-map velocities.
@@ -57,7 +108,9 @@ class PathSignature:
             torch.Tensor: The signature vector.
         """
         if not HAS_SIGNATORY and not HAS_IISIGNATURE:
-            raise NotImplementedError("Path signature libraries (signatory, iisignature) are not installed.")
+            # Use pure python fallback
+            # raise NotImplementedError("Path signature libraries (signatory, iisignature) are not installed.")
+            pass
             
         # Shape: (S-1, 2K)
         S_minus_1, K, _ = velocities.shape
@@ -68,20 +121,29 @@ class PathSignature:
         
         if HAS_SIGNATORY:
             sig = self._compute_signatory(path)
-        else:
+        elif HAS_IISIGNATURE:
             sig = self._compute_iisignature(path.cpu().numpy())
+        else:
+            sig = self._compute_chen_fallback(path.cpu().numpy())
             
         # Remove batch dimension
         return sig.squeeze(0)
 
-    def compute_adaptive_depth(self, kappa):
+    @staticmethod
+    def calibrate_adaptive_depths(kappas):
         """
-        Calculates the adaptive depth D(kappa) based on the non-stationarity degree.
-        Highly non-stationary signals require deeper signatures.
+        Calculates depth thresholds based on dataset kappa percentiles.
+        Returns a function that maps a kappa value to its adaptive depth.
         """
-        if kappa < 0.5:
-            return 1
-        elif kappa < 2.0:
-            return 2
-        else:
-            return 3
+        p33 = np.percentile(kappas, 33)
+        p66 = np.percentile(kappas, 66)
+        
+        def compute_depth(kappa):
+            if kappa <= p33:
+                return 1
+            elif kappa <= p66:
+                return 2
+            else:
+                return 3
+                
+        return compute_depth, p33, p66

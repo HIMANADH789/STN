@@ -85,30 +85,53 @@ class SpectralMeasureExtractor:
         
         ranks = torch.sum(power_t > self.delta, dim=1)
         
-        if torch.any(Z_s < self.delta):
-            is_singular = True
-        elif torch.any(ranks < r_min) and torch.max(Z_s) > self.delta:
-            is_onset = True
-            
+        
+        # Calculate per-window strata
+        # If window energy < delta -> singular
+        # If window energy >= delta and active frequency bins < r_min -> onset
+        # Else -> regular
+        
         # Regularize degenerate windows
         Z_s_reg = torch.where(Z_s < self.delta, Z_s + self.delta, Z_s)
         
         weights = power_t / Z_s_reg
         zero_mask = (Z_s < self.delta).squeeze()
         
-        # Squeeze logic
         if zero_mask.dim() == 0:
             zero_mask = zero_mask.unsqueeze(0)
             
         if torch.any(zero_mask):
             K = weights.shape[1]
             weights[zero_mask] = 1.0 / K
+            
+        stratum_labels = []
+        for s in range(S):
+            if Z_s[s, 0] < self.delta:
+                stratum_labels.append('singular')
+            elif ranks[s] < r_min:
+                stratum_labels.append('onset')
+            else:
+                stratum_labels.append('regular')
         
+        # Aggregate global trajectory stratum (legacy)
+        is_singular = 'singular' in stratum_labels
+        is_onset = 'onset' in stratum_labels
         stratum = 'singular' if is_singular else ('onset' if is_onset else 'regular')
         
         return {
             'weights': weights,
             'omega': self.omega,
             'phase': phase_t,
-            'stratum': stratum
+            'stratum': stratum,
+            'stratum_labels': stratum_labels
         }
+
+    def compute_trajectory_batch(self, X):
+        """
+        Process a batch of signals efficiently.
+        Returns a list of dictionaries.
+        """
+        results = []
+        for i in range(len(X)):
+            results.append(self.compute_trajectory(X[i]))
+        return results

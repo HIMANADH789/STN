@@ -1,6 +1,7 @@
 import torch
 import numpy as np
 from src.geometry.trajectory import Trajectory
+from src.geometry.barycenter import WassersteinBarycenter
 
 class BrenierInnerLoop:
     """
@@ -16,6 +17,7 @@ class BrenierInnerLoop:
             metric_fn: Callable for computing trajectory distance d_Gamma.
         """
         self.wasserstein_geom = wasserstein_geom
+        self.barycenter_computer = WassersteinBarycenter(wasserstein_geom)
         self.log_map = log_map
         self.metric_fn = metric_fn
 
@@ -52,7 +54,7 @@ class BrenierInnerLoop:
                 weights_s = [traj.get_measure(s)[0] for traj in class_trajectories]
                 phases_s = [traj.get_measure(s)[1] for traj in class_trajectories]
                 
-                w_bary, p_bary = self.wasserstein_geom.barycenter(weights_s, phases_s)
+                w_bary, p_bary = self.barycenter_computer.compute_barycenter(weights_s, phases_s)
                 bary_weights[s] = w_bary
                 bary_phases[s] = p_bary
                 

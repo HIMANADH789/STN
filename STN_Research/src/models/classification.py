@@ -3,7 +3,7 @@ import torch.nn as nn
 from torch.nn.utils.parametrizations import spectral_norm
 import numpy as np
 from sklearn.svm import SVC
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix, classification_report
 
 class TrajectoryKernelSVM:
     """
@@ -54,9 +54,28 @@ class TrajectoryKernelSVM:
         K_test = self._compute_gram_matrix(test_trajectories, self.train_trajectories)
         return self.svm.predict(K_test)
 
-    def evaluate(self, test_trajectories, test_labels):
+    def evaluate(self, test_trajectories, test_labels, return_dict=False):
         preds = self.predict(test_trajectories)
-        return accuracy_score(test_labels, preds)
+        
+        acc = accuracy_score(test_labels, preds)
+        
+        if return_dict:
+            prec = precision_score(test_labels, preds, average='macro', zero_division=0)
+            rec = recall_score(test_labels, preds, average='macro', zero_division=0)
+            f1 = f1_score(test_labels, preds, average='macro', zero_division=0)
+            cm = confusion_matrix(test_labels, preds).tolist()
+            report = classification_report(test_labels, preds, output_dict=True, zero_division=0)
+            
+            return {
+                "accuracy": acc,
+                "precision": prec,
+                "recall": rec,
+                "f1": f1,
+                "confusion_matrix": cm,
+                "report": report
+            }
+        
+        return acc
 
 
 class SpectrallyNormalizedMLP(nn.Module):

@@ -25,6 +25,11 @@ class Trajectory:
         # S is the number of time windows, K is the number of frequency bins
         self.S, self.K = weights.shape
         self.kappa = kappa
+        self.stratum_labels = None # Will store per-window stratum
+        self.velocities = None
+        self.signatures = None
+        self.topology = None
+        
         
     def __len__(self):
         return self.S
@@ -32,6 +37,31 @@ class Trajectory:
     def get_measure(self, s):
         """Returns the (weight, phase) measure at window s."""
         return self.weights[s], self.phases[s]
+
+    def to_dict(self):
+        """Serializes the trajectory to a dictionary."""
+        return {
+            "weights": self.weights.cpu().numpy() if isinstance(self.weights, torch.Tensor) else self.weights,
+            "phases": self.phases.cpu().numpy() if isinstance(self.phases, torch.Tensor) else self.phases,
+            "omega": self.omega.cpu().numpy() if isinstance(self.omega, torch.Tensor) else self.omega,
+            "label": self.label,
+            "kappa": self.kappa,
+            "stratum_labels": self.stratum_labels,
+            "signatures": self.signatures.cpu().numpy() if isinstance(self.signatures, torch.Tensor) else self.signatures
+        }
+        
+    @classmethod
+    def from_dict(cls, data, device='cpu'):
+        """Deserializes a dictionary back to a Trajectory."""
+        weights = torch.tensor(data["weights"], dtype=torch.float64, device=device)
+        phases = torch.tensor(data["phases"], dtype=torch.float64, device=device)
+        omega = torch.tensor(data["omega"], dtype=torch.float64, device=device)
+        
+        traj = cls(weights, phases, omega, label=data.get("label"), kappa=data.get("kappa"))
+        traj.stratum_labels = data.get("stratum_labels")
+        if data.get("signatures") is not None:
+            traj.signatures = torch.tensor(data["signatures"], dtype=torch.float32, device=device)
+        return traj
 
 
 def compute_trajectory_distance(traj1, traj2, wasserstein_geom, epsilon=None, method='dtw'):
