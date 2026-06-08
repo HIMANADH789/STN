@@ -27,6 +27,7 @@ class SpectralMeasureExtractor:
         
         # Calculate frequency bins omega_k in [0, pi]
         freqs = np.fft.rfftfreq(n_fft, d=1.0/fs)
+        self.K = len(freqs)
         if len(freqs) > 1:
             self.omega = torch.tensor(freqs * (np.pi / freqs[-1]), dtype=torch.float64, device=self.device)
         else:
@@ -129,9 +130,15 @@ class SpectralMeasureExtractor:
     def compute_trajectory_batch(self, X):
         """
         Process a batch of signals efficiently.
-        Returns a list of dictionaries.
+        Returns a list of Trajectory objects.
         """
+        from src.geometry.trajectory import Trajectory
         results = []
         for i in range(len(X)):
-            results.append(self.compute_trajectory(X[i]))
+            d = self.compute_trajectory(X[i])
+            # Kappa calculation (approximate or just set to 0.0 initially, later experiments compute it if needed)
+            # Actually, compute_kappa is in WassersteinGeometry, so we initialize with kappa=0.0
+            traj = Trajectory(d['weights'], d['phase'], d['omega'], kappa=0.0)
+            traj.stratum_labels = d['stratum_labels']
+            results.append(traj)
         return results

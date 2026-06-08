@@ -1,0 +1,20 @@
+{
+  "experiment": "C_ablation",
+  "git_commit": "2d59d4729a3c88edf9ca79a29991f48b5eaa2822",
+  "timestamp": "2026-06-08T09:57:34.225962",
+  "cache_key": "ceed87f1b93295b0",
+  "configuration": {
+    "dataset": "ECG5000",
+    "seed": 0,
+    "split_hash": 696210822324638897,
+    "window_size": 32,
+    "stride": 16,
+    "n_fft": 64,
+    "fs": 1.0,
+    "use_topology": true,
+    "use_signatures": true,
+    "use_subriemannian": true,
+    "use_brenier": true,
+    "adaptive_depth": true
+  }
+}

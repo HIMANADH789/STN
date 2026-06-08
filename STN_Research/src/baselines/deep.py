@@ -7,6 +7,7 @@ import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader, TensorDataset
 from sklearn.metrics import accuracy_score
+from aeon.classification.deep_learning import ResNetClassifier, InceptionTimeClassifier
 
 class SimpleCNN1D(nn.Module):
     def __init__(self, in_channels, num_classes):
@@ -49,6 +50,18 @@ class DeepBaselines:
         
         if model_name == "CNN":
             model = SimpleCNN1D(in_channels, num_classes).to(self.device)
+        elif model_name == "ResNet":
+            # Using aeon's validated PyTorch/Keras implementation
+            model_aeon = ResNetClassifier(n_epochs=self.epochs, batch_size=self.batch_size)
+            model_aeon.fit(X_train, y_train)
+            preds = model_aeon.predict(X_test)
+            return accuracy_score(y_test, preds), preds
+        elif model_name == "InceptionTime":
+            # Using aeon's validated PyTorch/Keras implementation
+            model_aeon = InceptionTimeClassifier(n_epochs=self.epochs, batch_size=self.batch_size)
+            model_aeon.fit(X_train, y_train)
+            preds = model_aeon.predict(X_test)
+            return accuracy_score(y_test, preds), preds
         else:
             # Fallback to CNN
             model = SimpleCNN1D(in_channels, num_classes).to(self.device)
@@ -74,4 +87,4 @@ class DeepBaselines:
             X_t = torch.FloatTensor(X_test).to(self.device)
             preds = model(X_t).argmax(dim=1).cpu().numpy()
             
-        return accuracy_score(y_test, preds)
+        return accuracy_score(y_test, preds), preds

@@ -1,0 +1,31 @@
+# Python Virtual Environments
+venv/
+.venv/
+env/
+.env/
+
+# Python Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Project Specific Caches and Outputs (Do not sync these)
+phase_1/checkpoints/
+phase_1/artifacts/
+phase_1/logs/
+results/
+
+# Data (Avoid pushing massive raw datasets)
+# NOTE: aeon will auto-download UCR data on the new PC.
+# You will need to manually copy your MITBIH data folder over to the new PC.
+data/
+!data/.gitkeep
+
+# IDEs
+.vscode/
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db

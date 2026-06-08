@@ -8,8 +8,27 @@ import joblib
 import numpy as np
 from datetime import datetime
 
+import hashlib
+import subprocess
+
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PHASE1_DIR = os.path.join(PROJECT_ROOT, "phase_1")
+
+def get_git_commit():
+    try:
+        commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=PROJECT_ROOT).decode('utf-8').strip()
+        return commit
+    except Exception:
+        return "unknown_commit"
+
+def generate_cache_key(config_dict):
+    """
+    Generates a strict SHA256 cache key based on the provided configuration dictionary.
+    Guarantees isolation of experiments (e.g. ablations).
+    """
+    # Sort keys for deterministic JSON serialization
+    serialized = json.dumps(config_dict, sort_keys=True, default=_json_default)
+    return hashlib.sha256(serialized.encode('utf-8')).hexdigest()[:16]
 
 
 class CheckpointManager:
@@ -135,8 +154,15 @@ class ArtifactStore:
         os.makedirs(path, exist_ok=True)
         return path
     
+    def _is_allowed_cache(self, category):
+        FORBIDDEN_CATEGORIES = ["transport_maps", "optimizer_state", "convergence_state"]
+        if category in FORBIDDEN_CATEGORIES:
+            raise ValueError(f"Category '{category}' is forbidden from being cached.")
+        return True
+    
     def save_array(self, category, name, data, subdirs=None):
         """Save a numpy array."""
+        self._is_allowed_cache(category)
         dir_path = self._get_dir(category, subdirs)
         path = os.path.join(dir_path, f"{name}.npy")
         np.save(path, data)
@@ -144,6 +170,7 @@ class ArtifactStore:
     
     def load_array(self, category, name, subdirs=None):
         """Load a numpy array. Returns None if not found."""
+        self._is_allowed_cache(category)
         dir_path = self._get_dir(category, subdirs)
         path = os.path.join(dir_path, f"{name}.npy")
         if os.path.exists(path):
@@ -152,6 +179,7 @@ class ArtifactStore:
     
     def save_object(self, category, name, obj, subdirs=None):
         """Save a Python object via joblib."""
+        self._is_allowed_cache(category)
         dir_path = self._get_dir(category, subdirs)
         path = os.path.join(dir_path, f"{name}.joblib")
         joblib.dump(obj, path)
@@ -159,6 +187,7 @@ class ArtifactStore:
     
     def load_object(self, category, name, subdirs=None):
         """Load a Python object via joblib. Returns None if not found."""
+        self._is_allowed_cache(category)
         dir_path = self._get_dir(category, subdirs)
         path = os.path.join(dir_path, f"{name}.joblib")
         if os.path.exists(path):
@@ -186,6 +215,25 @@ class ArtifactStore:
         """Get a path for saving a figure."""
         dir_path = self._get_dir("figures", subdirs)
         return os.path.join(dir_path, name)
+
+    def save_manifest(self, experiment_name, config_dict, cache_key):
+        """Save reproducibility manifest."""
+        manifest = {
+            "experiment": experiment_name,
+            "git_commit": get_git_commit(),
+            "timestamp": datetime.now().isoformat(),
+            "cache_key": cache_key,
+            "configuration": config_dict
+        }
+        manifests_dir = os.path.join(PHASE1_DIR, "manifests")
+        os.makedirs(manifests_dir, exist_ok=True)
+        # Use ISO format compatible filename
+        timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"{experiment_name}_{cache_key}_{timestamp_str}.json"
+        path = os.path.join(manifests_dir, filename)
+        with open(path, 'w') as f:
+            json.dump(manifest, f, indent=2, default=_json_default)
+        return path
 
 
 def _json_default(obj):

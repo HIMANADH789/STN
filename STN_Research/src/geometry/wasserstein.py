@@ -13,7 +13,7 @@ class WassersteinGeometry:
             omega (torch.Tensor): Frequencies array in [0, pi] of shape (K,)
             M (float): High penalty cost for physically impossible transitions
                        in the sub-Riemannian geometry.
-            backend (str): 'exact' (POT emd2), 'sinkhorn' (sparse OT)
+            backend (str): 'exact' (POT exact discrete OT solver), 'sinkhorn' (sparse OT)
             device (str): Tensor device
         """
         self.omega = omega.to(device)
@@ -69,15 +69,17 @@ class WassersteinGeometry:
             # emd returns (plan, log) if log=True
             plan, log = ot.emd(a, b, C_np, log=True)
             w2_sq = log['cost']
+            w2_sq = max(float(w2_sq), 0.0)
+            return torch.tensor(plan, dtype=torch.float64, device=self.device), w2_sq
         elif self.backend == 'sinkhorn':
             reg = 0.01
-            plan, log = ot.sinkhorn(a, b, C_np, reg, log=True)
-            w2_sq = np.sum(plan * C_np)
+            # Pass PyTorch tensors directly to ot.sinkhorn for GPU acceleration
+            plan, log = ot.sinkhorn(w1, w2, C, reg, log=True)
+            w2_sq = torch.sum(plan * C).item()
+            w2_sq = max(float(w2_sq), 0.0)
+            return plan, w2_sq
         else:
             raise ValueError(f"Unknown OT backend: {self.backend}. Must be 'exact' or 'sinkhorn'.")
-            
-        w2_sq = max(float(w2_sq), 0.0)
-        return torch.tensor(plan, dtype=torch.float64, device=self.device), w2_sq
 
     def compute_W2(self, w1, w2, phase1, phase2, epsilon=None):
         """

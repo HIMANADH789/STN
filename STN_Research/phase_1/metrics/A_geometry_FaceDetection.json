@@ -1,0 +1,24 @@
+{
+  "experiment": "A_geometry",
+  "dataset": "FaceDetection",
+  "seed": null,
+  "timestamp": "2026-05-29T11:03:30.095223",
+  "stages": {
+    "geometry_stats": {
+      "timestamp": "2026-05-29T11:14:39.699275",
+      "dataset_size": 1000,
+      "class_counts": {
+        "0": 498,
+        "1": 502
+      },
+      "kappa_mean": 3.41031794732834,
+      "kappa_std": 0.5754622240136065,
+      "trajectory_count": 1000,
+      "strata": {
+        "regular": 5000
+      }
+    }
+  },
+  "final_metrics": {},
+  "timings": {}
+}

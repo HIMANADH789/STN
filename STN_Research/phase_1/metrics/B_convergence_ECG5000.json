@@ -1,0 +1,15 @@
+{
+  "experiment": "B_convergence",
+  "dataset": "ECG5000",
+  "seed": null,
+  "timestamp": "2026-05-29T11:15:06.780495",
+  "stages": {
+    "convergence": {
+      "timestamp": "2026-05-29T11:51:21.212948",
+      "final_w2": 4.532652853711674,
+      "iterations": 20
+    }
+  },
+  "final_metrics": {},
+  "timings": {}
+}

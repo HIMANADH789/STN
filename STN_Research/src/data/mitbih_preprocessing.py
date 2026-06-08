@@ -108,16 +108,20 @@ class MITBIHLoader:
         )
         
         # Split: Train / Val
-        val_ratio = val_size / (1.0 - test_size)
-        X_train, X_val, y_train, y_val = train_test_split(
-            X_temp, y_temp, test_size=val_ratio, random_state=self.random_state, stratify=y_temp
-        )
+        if val_size > 0:
+            val_ratio = val_size / (1.0 - test_size)
+            X_train, X_val, y_train, y_val = train_test_split(
+                X_temp, y_temp, test_size=val_ratio, random_state=self.random_state, stratify=y_temp
+            )
+        else:
+            X_train, y_train = X_temp, y_temp
+            X_val, y_val = np.empty((0, *X_temp.shape[1:])), np.empty((0,), dtype=y_temp.dtype)
         
         # Z-normalization (fit on train, apply to all)
         scaler = StandardScaler()
         X_train_scaled = scaler.fit_transform(X_train)
-        X_val_scaled = scaler.transform(X_val)
-        X_test_scaled = scaler.transform(X_test)
+        X_val_scaled = scaler.transform(X_val) if X_val.shape[0] > 0 else X_val.copy()
+        X_test_scaled = scaler.transform(X_test) if X_test.shape[0] > 0 else X_test.copy()
         
         print(f"MIT-BIH Dataset Loaded:")
         print(f"  Train: {X_train_scaled.shape}, Classes: {len(np.unique(y))}")

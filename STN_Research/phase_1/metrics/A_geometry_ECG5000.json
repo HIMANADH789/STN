@@ -1,0 +1,27 @@
+{
+  "experiment": "A_geometry",
+  "dataset": "ECG5000",
+  "seed": null,
+  "timestamp": "2026-05-29T10:47:44.318387",
+  "stages": {
+    "geometry_stats": {
+      "timestamp": "2026-05-29T10:47:54.913626",
+      "dataset_size": 1500,
+      "class_counts": {
+        "0": 877,
+        "1": 523,
+        "2": 35,
+        "3": 56,
+        "4": 9
+      },
+      "kappa_mean": 7.559028089083204,
+      "kappa_std": 0.6546275654437353,
+      "trajectory_count": 1500,
+      "strata": {
+        "regular": 15000
+      }
+    }
+  },
+  "final_metrics": {},
+  "timings": {}
+}

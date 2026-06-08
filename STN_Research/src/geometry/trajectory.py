@@ -40,6 +40,9 @@ class Trajectory:
 
     def to_dict(self):
         """Serializes the trajectory to a dictionary."""
+        sig = None
+        if self.signatures is not None:
+            sig = self.signatures.cpu().numpy() if isinstance(self.signatures, torch.Tensor) else self.signatures
         return {
             "weights": self.weights.cpu().numpy() if isinstance(self.weights, torch.Tensor) else self.weights,
             "phases": self.phases.cpu().numpy() if isinstance(self.phases, torch.Tensor) else self.phases,
@@ -47,7 +50,7 @@ class Trajectory:
             "label": self.label,
             "kappa": self.kappa,
             "stratum_labels": self.stratum_labels,
-            "signatures": self.signatures.cpu().numpy() if isinstance(self.signatures, torch.Tensor) else self.signatures
+            "signatures": sig
         }
         
     @classmethod
@@ -85,6 +88,65 @@ def compute_trajectory_distance(traj1, traj2, wasserstein_geom, epsilon=None, me
         return _compute_euclidean_wasserstein(traj1, traj2, wasserstein_geom, epsilon)
     else:
         raise ValueError(f"Unknown trajectory distance method: {method}")
+
+def compute_full_stn_distance_components(traj1, traj2, wasserstein_geom, 
+                                         use_topology=True, 
+                                         use_signatures=True, 
+                                         use_subriemannian=True):
+    """
+    Computes the independent distance components for Full STN+ Distance.
+    Returns:
+        tuple: (d_geom, d_top, d_sig)
+    """
+    epsilon = 3.14 if use_subriemannian else None
+    
+    # 1. Geometry (Trajectory Wasserstein Distance)
+    d_geom = _compute_dtw_wasserstein(traj1, traj2, wasserstein_geom, epsilon)
+    
+    # 2. Topology (Bottleneck distance on persistence diagrams)
+    d_top = 0.0
+    if use_topology and traj1.topology is not None and traj2.topology is not None:
+        try:
+            import persim
+            import warnings
+            max_dist = 0.0
+            for d1, d2 in zip(traj1.topology, traj2.topology):
+                if len(d1) == 0 and len(d2) == 0:
+                    continue
+                if len(d1) == 0:
+                    d = np.max(d2[:, 1] - d2[:, 0]) / 2.0
+                elif len(d2) == 0:
+                    d = np.max(d1[:, 1] - d1[:, 0]) / 2.0
+                else:
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("ignore")
+                        d = persim.bottleneck(d1, d2)
+                if d > max_dist:
+                    max_dist = d
+            d_top = max_dist
+        except ImportError:
+            pass # topology ignored if not installed
+            
+    # 3. Signatures
+    d_sig = 0.0
+    if use_signatures and traj1.signatures is not None and traj2.signatures is not None:
+        s1, s2 = traj1.signatures, traj2.signatures
+        # Adaptive depth may produce different-length signature vectors.
+        # Zero-pad the shorter one: in the tensor algebra, missing higher-order
+        # terms are zero, meaning "negligible path complexity at that depth."
+        if s1.shape[0] != s2.shape[0]:
+            max_len = max(s1.shape[0], s2.shape[0])
+            if s1.shape[0] < max_len:
+                s1 = torch.nn.functional.pad(s1, (0, max_len - s1.shape[0]))
+            else:
+                s2 = torch.nn.functional.pad(s2, (0, max_len - s2.shape[0]))
+        d_sig = torch.norm(s1 - s2).item()
+    elif not use_signatures:
+        # Ablation: Replace signatures with first-order trajectory statistics
+        d_kappa = abs(traj1.kappa - traj2.kappa) if traj1.kappa is not None and traj2.kappa is not None else 0.0
+        d_sig = d_kappa
+        
+    return float(d_geom), float(d_top), float(d_sig)
 
 
 def _compute_euclidean_wasserstein(traj1, traj2, wasserstein_geom, epsilon):

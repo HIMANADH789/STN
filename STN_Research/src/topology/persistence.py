@@ -52,8 +52,11 @@ class TopologyLayer:
             point_cloud[s, :K] = w_np * np.cos(p_np)
             point_cloud[s, K:] = w_np * np.sin(p_np)
             
-        # Compute Vietoris-Rips filtration
-        res = ripser(point_cloud, maxdim=self.max_dim)
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            # Compute Vietoris-Rips filtration
+            res = ripser(point_cloud, maxdim=self.max_dim)
         diagrams = res['dgms']
         
         # Clean diagrams (remove infinite points if they cause issues, though persim handles them)

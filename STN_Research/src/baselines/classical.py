@@ -4,7 +4,7 @@ Uses `aeon` for DTW, kNN-DTW, ROCKET, MiniROCKET
 """
 import numpy as np
 from aeon.classification.distance_based import KNeighborsTimeSeriesClassifier
-from aeon.classification.convolution_based import RocketClassifier
+from aeon.classification.convolution_based import RocketClassifier, MiniRocketClassifier
 from sklearn.metrics import accuracy_score
 
 class ClassicalBaselines:
@@ -13,7 +13,8 @@ class ClassicalBaselines:
         # If 1D, shape is (n_cases, 1, n_timepoints)
         self.models = {
             "1NN-DTW": KNeighborsTimeSeriesClassifier(n_neighbors=1, distance="dtw"),
-            "ROCKET": RocketClassifier(num_kernels=10000)
+            "ROCKET": RocketClassifier(num_kernels=10000),
+            "MiniROCKET": MiniRocketClassifier(num_kernels=10000)
         }
         
     def evaluate(self, model_name, X_train, y_train, X_test, y_test):
@@ -28,4 +29,4 @@ class ClassicalBaselines:
         model.fit(X_train, y_train)
         preds = model.predict(X_test)
         
-        return accuracy_score(y_test, preds)
+        return accuracy_score(y_test, preds), preds

@@ -1,0 +1,15 @@
+{
+  "experiment": "B_convergence",
+  "dataset": "FaceDetection",
+  "seed": null,
+  "timestamp": "2026-05-29T11:51:21.217518",
+  "stages": {
+    "convergence": {
+      "timestamp": "2026-05-29T12:00:06.212195",
+      "final_w2": 3.762289388536711,
+      "iterations": 20
+    }
+  },
+  "final_metrics": {},
+  "timings": {}
+}

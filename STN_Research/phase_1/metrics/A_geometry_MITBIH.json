@@ -1,0 +1,29 @@
+{
+  "experiment": "A_geometry",
+  "dataset": "MITBIH",
+  "seed": null,
+  "timestamp": "2026-05-29T10:47:54.915814",
+  "stages": {
+    "geometry_stats": {
+      "timestamp": "2026-05-29T11:03:30.092999",
+      "dataset_size": 1500,
+      "class_counts": {
+        "0": 1252,
+        "1": 33,
+        "2": 92,
+        "3": 12,
+        "4": 111
+      },
+      "kappa_mean": 7.526793630840855,
+      "kappa_std": 1.5049506230532337,
+      "trajectory_count": 1500,
+      "strata": {
+        "regular": 19314,
+        "singular": 41,
+        "onset": 145
+      }
+    }
+  },
+  "final_metrics": {},
+  "timings": {}
+}

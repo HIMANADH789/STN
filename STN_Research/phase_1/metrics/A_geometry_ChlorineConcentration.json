@@ -1,0 +1,26 @@
+{
+  "experiment": "A_geometry",
+  "dataset": "ChlorineConcentration",
+  "seed": null,
+  "timestamp": "2026-05-29T11:14:39.702430",
+  "stages": {
+    "geometry_stats": {
+      "timestamp": "2026-05-29T11:15:06.770850",
+      "dataset_size": 1000,
+      "class_counts": {
+        "0": 244,
+        "1": 241,
+        "2": 515
+      },
+      "kappa_mean": 9.317206824779442,
+      "kappa_std": 0.9053811005981812,
+      "trajectory_count": 1000,
+      "strata": {
+        "regular": 11998,
+        "onset": 2
+      }
+    }
+  },
+  "final_metrics": {},
+  "timings": {}
+}

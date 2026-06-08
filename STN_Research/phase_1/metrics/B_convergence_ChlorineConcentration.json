@@ -1,0 +1,15 @@
+{
+  "experiment": "B_convergence",
+  "dataset": "ChlorineConcentration",
+  "seed": null,
+  "timestamp": "2026-05-29T12:00:06.216251",
+  "stages": {
+    "convergence": {
+      "timestamp": "2026-05-29T12:42:53.307341",
+      "final_w2": 6.548391181132712,
+      "iterations": 20
+    }
+  },
+  "final_metrics": {},
+  "timings": {}
+}
